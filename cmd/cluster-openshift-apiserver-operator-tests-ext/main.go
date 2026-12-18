@@ -24,31 +24,41 @@ func main() {
 	registry := e.NewRegistry()
 	ext := e.NewExtension("openshift", "payload", "cluster-openshift-apiserver-operator")
 
+	// Suites below are mutually exclusive (except parents for KMS discovery).
+	// Each test belongs to exactly one leaf suite.
+
 	// Suite: operator/parallel (fast, parallel-safe operator tests)
 	ext.AddSuite(e.Suite{
 		Name: "openshift/cluster-openshift-apiserver-operator/operator/parallel",
 		Qualifiers: []string{
-			`name.contains("[Operator]") && !name.contains("[Serial]")`,
+			`name.contains("[Operator]") && !name.contains("[Serial]") && !name.contains("KMSEncryption") && !name.contains("[Suite:encryption")`,
 		},
 	})
 
-	// Suite: operator/serial (explicitly serial operator tests)
+	// Suite: operator/serial (explicitly serial operator tests).
+	// Disruptive: NetworkPolicy enforcement in openshift-apiserver, AESCBC encryption,
+	// and unsupported-config redeploy intentionally roll/disrupt the OAS API.
 	ext.AddSuite(e.Suite{
-		Name:        "openshift/cluster-openshift-apiserver-operator/operator/serial",
-		Parallelism: 1,
+		Name:             "openshift/cluster-openshift-apiserver-operator/operator/serial",
+		Parallelism:      1,
+		ClusterStability: e.ClusterStabilityDisruptive,
 		Qualifiers: []string{
-			`name.contains("[Operator]") && name.contains("[Serial]")`,
+			`name.contains("[Operator]") && name.contains("[Serial]") && !name.contains("KMSEncryption") && !name.contains("[Suite:encryption")`,
 		},
 	})
 
-	// Suite: all (includes everything)
+	// Suite: conformance/parallel (OTE smoke / sanity)
 	ext.AddSuite(e.Suite{
-		Name: "openshift/cluster-openshift-apiserver-operator/all",
+		Name: "openshift/cluster-openshift-apiserver-operator/conformance/parallel",
+		Qualifiers: []string{
+			`name.contains("[Suite:openshift/cluster-openshift-apiserver-operator/conformance/parallel]")`,
+		},
 	})
 
 	// Suite: encryption-kms (KMS encryption tests, serial execution)
 	ext.AddSuite(e.Suite{
 		Name:        "openshift/cluster-openshift-apiserver-operator/encryption-kms",
+		Parents:     []string{"openshift/kms"},
 		Parallelism: 1,
 		Qualifiers: []string{
 			`name.contains("KMSEncryption") && !name.contains("[Suite:encryption-kms-2]") && !name.contains("[Suite:encryption-kms-3]")`,
@@ -71,6 +81,25 @@ func main() {
 		Parallelism: 1,
 		Qualifiers: []string{
 			`name.contains("[Suite:encryption-kms-3]")`,
+		},
+	})
+
+	ext.AddSuite(e.Suite{
+		Name:        "openshift/cluster-openshift-apiserver-operator/encryption",
+		Parallelism: 1,
+		Qualifiers: []string{
+			// Match [Suite:encryption] but not [Suite:encryption-*] (rotation/kms/perf).
+			// Rotation specs also carry [Suite:encryption] for origin pathological allowances.
+			`name.contains("[Suite:encryption]") && !name.contains("[Suite:encryption-")`,
+		},
+	})
+
+	ext.AddSuite(e.Suite{
+		Name:             "openshift/cluster-openshift-apiserver-operator/encryption-rotation",
+		Parallelism:      1,
+		ClusterStability: e.ClusterStabilityDisruptive,
+		Qualifiers: []string{
+			`name.contains("[Suite:encryption-rotation]")`,
 		},
 	})
 

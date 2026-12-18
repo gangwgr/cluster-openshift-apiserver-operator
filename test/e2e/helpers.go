@@ -528,8 +528,9 @@ func netexecPod(name, namespace string, labels map[string]string, port int32) *c
 						AllowPrivilegeEscalation: boolptr(false),
 						Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
 					},
-					Command: []string{"/agnhost"},
-					Args:    []string{"netexec", fmt.Sprintf("--http-port=%d", port)},
+					Command:                  []string{"/agnhost"},
+					Args:                     []string{"netexec", fmt.Sprintf("--http-port=%d", port)},
+					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 					Ports: []corev1.ContainerPort{
 						{ContainerPort: port},
 					},

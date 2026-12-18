@@ -2,10 +2,10 @@ package e2e_encryption_rotation
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"testing"
 
+	g "github.com/onsi/ginkgo/v2"
 	"github.com/stretchr/testify/require"
 
 	corev1 "k8s.io/api/core/v1"
@@ -16,16 +16,26 @@ import (
 	configv1 "github.com/openshift/api/config/v1"
 	operatorv1client "github.com/openshift/client-go/operator/clientset/versioned/typed/operator/v1"
 	"github.com/openshift/cluster-openshift-apiserver-operator/pkg/operator/operatorclient"
+	operatorencryption "github.com/openshift/cluster-openshift-apiserver-operator/test/library/encryption"
 	librarygo "github.com/openshift/library-go/test/library"
 	library "github.com/openshift/library-go/test/library/encryption"
 )
 
-var provider = flag.String("provider", "aescbc", "encryption provider used by the tests")
+var _ = g.Describe("[sig-openshift-apiserver] cluster-openshift-apiserver-operator", func() {
+	// Include [Suite:encryption] so origin's EncryptionTestsDetected() activates the
+	// elevated ScalingReplicaSet pathological-event threshold during OAS rollouts.
+	// Keep [Suite:encryption-rotation] for suite selection (encryption suite excludes it).
+	g.It("TestEncryptionRotation [Serial][Timeout:120m][Suite:encryption][Suite:encryption-rotation]", func(ctx context.Context) {
+		testEncryptionRotation(ctx, g.GinkgoTB())
+	})
+})
 
-// TestEncryptionRotation first encrypts data with aescbc key
+// testEncryptionRotation first encrypts data with aescbc key
 // then it forces a key rotation by setting the "encyrption.Reason" in the operator's configuration file
-func TestEncryptionRotation(t *testing.T) {
-	ctx := context.TODO()
+func testEncryptionRotation(ctx context.Context, t testing.TB) {
+	encType := operatorencryption.EncryptionTypeFromEnv(t)
+	t.Logf("encryption type: %s\n", encType)
+
 	cs := library.GetClients(t)
 
 	ns := fmt.Sprintf("test-encryption-on-off-%s", rand.String(4))
@@ -48,7 +58,7 @@ func TestEncryptionRotation(t *testing.T) {
 		return err
 	}
 
-	library.TestEncryptionRotation(t.Context(), t, library.RotationScenario{
+	library.TestEncryptionRotation(ctx, t, library.RotationScenario{
 		BasicScenario: library.BasicScenario{
 			Namespace:                       operatorclient.GlobalMachineSpecifiedConfigNamespace,
 			LabelSelector:                   "encryption.apiserver.operator.openshift.io/component" + "=" + operatorclient.TargetNamespace,
@@ -66,6 +76,6 @@ func TestEncryptionRotation(t *testing.T) {
 		},
 		ForceRotationFunc:           library.StaticEncryptionForceRotation(updateUnsupportedConfig),
 		WaitForRotationCompleteFunc: library.WaitForNextEncryptionKeyRotation(),
-		EncryptionProvider:          library.EncryptionProvider{APIServerEncryption: configv1.APIServerEncryption{Type: configv1.EncryptionType(*provider)}},
+		EncryptionProvider:          library.EncryptionProvider{APIServerEncryption: configv1.APIServerEncryption{Type: encType}},
 	})
 }

@@ -18,19 +18,19 @@ import (
 )
 
 var _ = g.Describe("[sig-api-machinery] openshift-apiserver operator", func() {
-	g.It("[Operator][NetworkPolicy] should enforce NetworkPolicy allow/deny basics in a test namespace [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should enforce NetworkPolicy allow/deny basics in a test namespace", func() {
 		testGenericNetworkPolicyEnforcement()
 	})
-	g.It("[Operator][NetworkPolicy] should enforce openshift-apiserver NetworkPolicies [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should enforce openshift-apiserver NetworkPolicies", func() {
 		testAPIServerNetworkPolicyEnforcement()
 	})
-	g.It("[Operator][NetworkPolicy] should enforce openshift-apiserver-operator NetworkPolicies [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should enforce openshift-apiserver-operator NetworkPolicies", func() {
 		testAPIServerOperatorNetworkPolicyEnforcement()
 	})
-	g.It("[Operator][NetworkPolicy] should enforce cross-namespace ingress traffic [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should enforce cross-namespace ingress traffic", func() {
 		testCrossNamespaceIngressEnforcement()
 	})
-	g.It("[Operator][NetworkPolicy] should block unauthorized namespace traffic [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should block unauthorized namespace traffic", func() {
 		testUnauthorizedNamespaceBlocking()
 	})
 })

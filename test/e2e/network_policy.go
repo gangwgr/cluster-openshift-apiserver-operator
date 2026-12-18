@@ -23,10 +23,10 @@ const (
 )
 
 var _ = g.Describe("[sig-api-machinery] openshift-apiserver operator", func() {
-	g.It("[Operator][NetworkPolicy] should ensure apiserver NetworkPolicies are defined [Suite:openshift/cluster-openshift-apiserver-operator/operator/parallel]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should ensure apiserver NetworkPolicies are defined ", func() {
 		testAPIServerNetworkPolicies()
 	})
-	g.It("[Serial][Operator][NetworkPolicy] should restore apiserver NetworkPolicies after delete or mutation[Timeout:30m] [Suite:openshift/cluster-openshift-apiserver-operator/operator/serial]", func() {
+	g.It("[Operator][NetworkPolicy][Serial] should restore apiserver NetworkPolicies after delete or mutation[Timeout:30m]", func() {
 		testAPIServerNetworkPolicyReconcile()
 	})
 })
